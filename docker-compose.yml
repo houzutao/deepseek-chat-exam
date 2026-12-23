@@ -1,0 +1,47 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: deepseek_chat
+      MYSQL_USER: chat
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u chat -p\"$$MYSQL_PASSWORD\" deepseek_chat -e 'SELECT 1 FROM messages LIMIT 1'"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://chat:${MYSQL_PASSWORD:?set MYSQL_PASSWORD}@mysql:3306/deepseek_chat?charset=utf8mb4
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      API_KEY: ${API_KEY:-}
+      BASE_URL: ${BASE_URL:-https://api.deepseek.com/v1}
+      FLASH_MODEL: ${FLASH_MODEL:-deepseek-v4-flash}
+      PRO_MODEL: ${PRO_MODEL:-deepseek-v4-pro}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+volumes:
+  mysql_data: {}
