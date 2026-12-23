@@ -11,3 +11,7 @@ def health():
 from auth import router
 
 app.include_router(router)
+
+import sessions
+
+app.include_router(sessions.router)

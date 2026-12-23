@@ -1,3 +1,4 @@
+import Room from "./Room";
 import { createRoot } from "react-dom/client";
 import { useState, useEffect } from "react";
 import { api } from "./api";
@@ -34,6 +35,7 @@ function App() {
             </button>
           </p>
           <hr />
+          <Room />
         </>
       ) : (
         <form
