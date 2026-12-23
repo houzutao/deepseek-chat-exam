@@ -1,0 +1,9 @@
+.git
+.tmp
+evidence
+**/.env
+.env
+**/.venv
+**/node_modules
+**/data
+**/dist
